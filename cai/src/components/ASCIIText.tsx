@@ -50,7 +50,7 @@ export default function ASCIIText() {
     const plane = new THREE.Mesh(geometry, material);
     scene.add(plane);
 
-    // "CAI" text as canvas texture overlay
+    // Static "CAI" text overlay in the scene
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 256;
@@ -72,18 +72,16 @@ export default function ASCIIText() {
       alphaTest: 0.1,
     });
     const textPlane = new THREE.Mesh(new THREE.PlaneGeometry(260, 130), textMaterial);
-    textPlane.position.x = -250;
-    textPlane.position.y = 300;
-    textPlane.position.z = 100;
+    textPlane.position.set(-270, 295, 75);
     scene.add(textPlane);
 
-    // Animation loop
+    // Animation loop (only for the wave mesh)
     let animationFrameId: number;
-    const clock = new THREE.Clock();
+    const startTime = performance.now();
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
-      const elapsedTime = clock.getElapsedTime();
+      const elapsedTime = (performance.now() - startTime) * 0.001;
 
       const positionAttribute = geometry.getAttribute('position');
       for (let i = 0; i < positionAttribute.count; i++) {
@@ -96,10 +94,6 @@ export default function ASCIIText() {
       }
       positionAttribute.needsUpdate = true;
       geometry.computeVertexNormals();
-
-      textPlane.position.x = -250;
-      textPlane.position.y = 300;
-      textPlane.rotation.y = 0;
 
       effect.render(scene, camera);
     };
@@ -114,11 +108,13 @@ export default function ASCIIText() {
     };
     window.addEventListener('resize', handleResize);
 
+    const mountEl = mountRef.current;
+
     return () => {
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animationFrameId);
-      if (mountRef.current && effect.domElement) {
-        mountRef.current.removeChild(effect.domElement);
+      if (mountEl && effect.domElement) {
+        mountEl.removeChild(effect.domElement);
       }
       renderer.dispose();
       geometry.dispose();
@@ -128,29 +124,5 @@ export default function ASCIIText() {
     };
   }, []);
 
-  return (
-    <div
-      ref={mountRef}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 0,
-        pointerEvents: 'none',
-        overflow: 'hidden',
-        backgroundColor: '#000',
-      }}
-    >
-      <style>{`
-        div > pre {
-          margin: 0;
-          background: radial-gradient(circle at center, #0a1628 0%, #c4a882 100%) !important;
-          -webkit-background-clip: text !important;
-          background-clip: text !important;
-          color: transparent !important;
-          font-family: monospace;
-          line-height: 1;
-        }
-      `}</style>
-    </div>
-  );
+  return <div ref={mountRef} className="ascii-canvas-container" aria-hidden="true" />;
 }
